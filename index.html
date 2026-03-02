@@ -1,0 +1,943 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CET - منصة تحميل البرامج</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <!-- خط القاهرة -->
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-analytics-compat.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Cairo', sans-serif;
+            background: linear-gradient(135deg, #f5f7fa 0%, #e9ecef 100%);
+            min-height: 100vh;
+            color: #4a5568;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 0 30px;
+        }
+
+        /* الهيدر مع الصورة */
+        .hero {
+            background: linear-gradient(135deg, #2c3e50 0%, #3498db 100%);
+            min-height: 400px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .hero::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 320"><path fill="%23ffffff" fill-opacity="0.05" d="M0,96L48,112C96,128,192,160,288,160C384,160,480,128,576,122.7C672,117,768,139,864,154.7C960,171,1056,181,1152,170.7C1248,160,1344,128,1392,112L1440,96L1440,320L1392,320C1344,320,1248,320,1152,320C1056,320,960,320,864,320C768,320,672,320,576,320C480,320,384,320,288,320C192,320,96,320,48,320L0,320Z"></path></svg>');
+            background-repeat: no-repeat;
+            background-position: bottom;
+            background-size: cover;
+            opacity: 0.1;
+            animation: wave 15s linear infinite;
+        }
+
+        @keyframes wave {
+            0% { background-position: bottom left; }
+            50% { background-position: bottom right; }
+            100% { background-position: bottom left; }
+        }
+
+        .hero-content {
+            text-align: center;
+            color: white;
+            z-index: 1;
+            padding: 0 20px;
+        }
+
+        .hero-content h1 {
+            font-size: 5rem;
+            margin-bottom: 1rem;
+            animation: fadeInDown 0.8s ease;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+            font-weight: 800;
+        }
+
+        .highlight {
+            color: #f1c40f;
+            position: relative;
+            display: inline-block;
+        }
+
+        .highlight::after {
+            content: '';
+            position: absolute;
+            bottom: -5px;
+            left: 0;
+            width: 100%;
+            height: 3px;
+            background: #f1c40f;
+            transform: scaleX(0);
+            animation: slideIn 0.5s ease forwards 0.5s;
+        }
+
+        @keyframes slideIn {
+            to { transform: scaleX(1); }
+        }
+
+        .hero-content p {
+            font-size: 1.5rem;
+            opacity: 0.9;
+            animation: fadeInUp 1s ease;
+            font-weight: 400;
+        }
+
+        /* شريط البحث */
+        .search-section {
+            margin-top: -50px;
+            position: relative;
+            z-index: 2;
+            padding: 0 30px;
+        }
+
+        .search-box {
+            background: white;
+            border-radius: 60px;
+            padding: 5px 30px;
+            box-shadow: 0 15px 40px rgba(0,0,0,0.1);
+            display: flex;
+            align-items: center;
+            max-width: 800px;
+            margin: 0 auto;
+            transition: all 0.3s ease;
+            border: 2px solid #e2e8f0;
+        }
+
+        .search-box:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 20px 50px rgba(0,0,0,0.15);
+        }
+
+        .search-box i {
+            color: #3498db;
+            font-size: 1.5rem;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+
+        .search-box input {
+            flex: 1;
+            padding: 20px 20px;
+            border: none;
+            outline: none;
+            font-size: 1.2rem;
+            background: transparent;
+            direction: rtl;
+            font-family: 'Cairo', sans-serif;
+        }
+
+        .search-box input::placeholder {
+            color: #a0aec0;
+            font-size: 1.1rem;
+        }
+
+        /* أقسام البرامج */
+        .categories {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin: 50px 0;
+            flex-wrap: wrap;
+        }
+
+        .category-btn {
+            padding: 12px 35px;
+            border: none;
+            border-radius: 35px;
+            background: white;
+            color: #2c3e50;
+            font-size: 1.2rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.05);
+            position: relative;
+            overflow: hidden;
+            border: 2px solid #e2e8f0;
+            font-family: 'Cairo', sans-serif;
+        }
+
+        .category-btn::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            border-radius: 50%;
+            background: rgba(52, 152, 219, 0.1);
+            transform: translate(-50%, -50%);
+            transition: width 0.6s, height 0.6s;
+        }
+
+        .category-btn:hover::before {
+            width: 350px;
+            height: 350px;
+        }
+
+        .category-btn:hover,
+        .category-btn.active {
+            background: #3498db;
+            color: white;
+            transform: translateY(-4px);
+            box-shadow: 0 15px 35px rgba(52, 152, 219, 0.3);
+            border-color: #3498db;
+        }
+
+        /* شبكة البرامج */
+        .programs-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(400px, 1fr));
+            gap: 30px;
+            margin: 50px 0;
+        }
+
+        .program-card {
+            background: white;
+            border-radius: 25px;
+            padding: 30px;
+            box-shadow: 0 15px 40px rgba(0,0,0,0.08);
+            transition: all 0.4s ease;
+            position: relative;
+            overflow: hidden;
+            animation: cardAppear 0.6s ease;
+            border: 2px solid #edf2f7;
+        }
+
+        @keyframes cardAppear {
+            from {
+                opacity: 0;
+                transform: translateY(40px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .program-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 5px;
+            background: linear-gradient(90deg, #2c3e50, #3498db, #f1c40f);
+            background-size: 200% 200%;
+            animation: gradientMove 4s ease infinite;
+        }
+
+        @keyframes gradientMove {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        .program-card:hover {
+            transform: translateY(-10px) scale(1.01);
+            box-shadow: 0 25px 50px rgba(0,0,0,0.12);
+        }
+
+        .program-icon {
+            width: 60px;
+            height: 60px;
+            background: linear-gradient(135deg, #2c3e50 0%, #3498db 100%);
+            border-radius: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 20px;
+            transition: all 0.4s ease;
+        }
+
+        .program-card:hover .program-icon {
+            transform: rotate(360deg);
+        }
+
+        .program-icon i {
+            font-size: 2.2rem;
+            color: white;
+        }
+
+        .program-card h3 {
+            font-size: 2rem;
+            margin-bottom: 15px;
+            color: #2c3e50;
+            font-weight: 800;
+        }
+
+        .program-description {
+            color: #4a5568;
+            font-size: 1.1rem;
+            margin-bottom: 20px;
+            line-height: 1.7;
+            font-weight: 400;
+        }
+
+        .program-meta {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 20px;
+            padding-top: 20px;
+            border-top: 2px solid #f7fafc;
+        }
+
+        .program-category {
+            background: linear-gradient(135deg, #f7fafc, #edf2f7);
+            padding: 10px 20px;
+            border-radius: 30px;
+            font-size: 1rem;
+            font-weight: 600;
+            color: #2c3e50;
+        }
+
+        .download-btn {
+            background: linear-gradient(135deg, #2c3e50 0%, #3498db 100%);
+            color: white;
+            padding: 12px 30px;
+            border-radius: 30px;
+            text-decoration: none;
+            font-size: 1.1rem;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            position: relative;
+            overflow: hidden;
+            font-family: 'Cairo', sans-serif;
+            font-weight: 600;
+        }
+
+        .download-btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+            transition: left 0.5s ease;
+        }
+
+        .download-btn:hover::before {
+            left: 100%;
+        }
+
+        .download-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 12px 30px rgba(52, 152, 219, 0.3);
+        }
+
+        .download-btn i {
+            font-size: 1.1rem;
+        }
+
+        /* شاشة الصيانة */
+        .maintenance-mode {
+            min-height: 60vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 50px 20px;
+        }
+
+        .maintenance-content {
+            background: white;
+            border-radius: 40px;
+            padding: 60px;
+            max-width: 700px;
+            margin: 0 auto;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.1);
+            border: 2px solid #e2e8f0;
+            animation: maintenanceAppear 0.6s ease;
+        }
+
+        @keyframes maintenanceAppear {
+            from {
+                opacity: 0;
+                transform: scale(0.9);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+
+        .maintenance-content i {
+            font-size: 5rem;
+            color: #3498db;
+            margin-bottom: 30px;
+            animation: maintenanceIcon 2s infinite;
+        }
+
+        @keyframes maintenanceIcon {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+
+        .maintenance-content h2 {
+            font-size: 3rem;
+            color: #2c3e50;
+            margin-bottom: 20px;
+            font-weight: 800;
+        }
+
+        .maintenance-content p {
+            font-size: 1.3rem;
+            color: #64748b;
+            margin-bottom: 30px;
+            line-height: 1.8;
+        }
+
+        .maintenance-timer {
+            background: linear-gradient(135deg, #f1f5f9, #e2e8f0);
+            padding: 20px;
+            border-radius: 20px;
+            font-size: 1.2rem;
+            color: #2c3e50;
+        }
+
+        .maintenance-timer i {
+            font-size: 1.2rem;
+            margin-left: 10px;
+            animation: none;
+        }
+
+        /* رسالة عدم وجود نتائج */
+        .no-results {
+            text-align: center;
+            color: #4a5568;
+            font-size: 1.8rem;
+            padding: 60px;
+            background: rgba(255,255,255,0.95);
+            border-radius: 30px;
+            backdrop-filter: blur(10px);
+            border: 2px solid #e2e8f0;
+            grid-column: 1 / -1;
+        }
+
+        /* شاشة التحميل */
+        .loading {
+            text-align: center;
+            padding: 50px;
+            font-size: 1.5rem;
+            color: #2c3e50;
+            grid-column: 1 / -1;
+        }
+
+        .loading i {
+            animation: spin 1s linear infinite;
+            margin-left: 10px;
+            color: #3498db;
+        }
+
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        /* الفوتر */
+        footer {
+            background: linear-gradient(135deg, #2c3e50, #1a252f);
+            color: white;
+            text-align: center;
+            padding: 35px 0;
+            margin-top: 80px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        footer::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, #2c3e50, #3498db, #f1c40f);
+        }
+
+        footer p {
+            font-size: 1.2rem;
+            opacity: 0.9;
+            font-family: 'Cairo', sans-serif;
+            font-weight: 400;
+        }
+
+        /* أنيميشنز */
+        @keyframes fadeInDown {
+            from {
+                opacity: 0;
+                transform: translateY(-50px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(50px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* تحسينات الجوال */
+        @media (max-width: 768px) {
+            .container {
+                padding: 0 15px;
+            }
+
+            .hero-content h1 {
+                font-size: 3rem;
+            }
+            
+            .hero-content p {
+                font-size: 1.2rem;
+            }
+            
+            .hero {
+                min-height: 300px;
+            }
+            
+            .search-section {
+                margin-top: -40px;
+                padding: 0 15px;
+            }
+            
+            .search-box {
+                padding: 5px 15px;
+            }
+            
+            .search-box input {
+                padding: 15px;
+                font-size: 1rem;
+            }
+            
+            .search-box i {
+                font-size: 1.2rem;
+            }
+            
+            .categories {
+                gap: 10px;
+                margin: 35px 0;
+            }
+            
+            .category-btn {
+                padding: 10px 20px;
+                font-size: 1rem;
+            }
+            
+            .programs-grid {
+                grid-template-columns: 1fr;
+                gap: 20px;
+            }
+            
+            .program-card {
+                padding: 20px;
+            }
+            
+            .program-card h3 {
+                font-size: 1.6rem;
+            }
+            
+            .program-description {
+                font-size: 1rem;
+            }
+            
+            .program-icon {
+                width: 50px;
+                height: 50px;
+            }
+            
+            .program-icon i {
+                font-size: 1.8rem;
+            }
+            
+            .download-btn {
+                padding: 10px 20px;
+                font-size: 1rem;
+            }
+            
+            .no-results {
+                font-size: 1.3rem;
+                padding: 30px;
+            }
+
+            .maintenance-content {
+                padding: 30px;
+            }
+
+            .maintenance-content h2 {
+                font-size: 2rem;
+            }
+
+            .maintenance-content p {
+                font-size: 1.1rem;
+            }
+        }
+
+        /* تحسينات التابلت */
+        @media (min-width: 769px) and (max-width: 1024px) {
+            .programs-grid {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 25px;
+            }
+            
+            .hero-content h1 {
+                font-size: 4rem;
+            }
+            
+            .program-icon {
+                width: 55px;
+                height: 55px;
+            }
+            
+            .program-icon i {
+                font-size: 2rem;
+            }
+        }
+
+        /* تحسينات الشاشات الكبيرة */
+        @media (min-width: 1400px) {
+            .programs-grid {
+                grid-template-columns: repeat(3, 1fr);
+            }
+            
+            .container {
+                max-width: 1600px;
+            }
+        }
+
+        /* شريط التمرير المخصص */
+        ::-webkit-scrollbar {
+            width: 12px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: linear-gradient(135deg, #2c3e50, #3498db);
+            border-radius: 6px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: linear-gradient(135deg, #3498db, #2c3e50);
+        }
+    </style>
+</head>
+<body>
+    <!-- الهيدر مع الصورة -->
+    <header class="hero">
+        <div class="hero-content">
+            <h1>منصة <span class="highlight">CET</span></h1>
+            <p>وجهتك الأولى لتحميل أحدث البرامج والتطبيقات</p>
+        </div>
+    </header>
+
+    <!-- شريط البحث -->
+    <div class="search-section">
+        <div class="container">
+            <div class="search-box">
+                <i class="fas fa-search"></i>
+                <input type="text" id="searchInput" placeholder="ابحث عن برنامج...">
+            </div>
+        </div>
+    </div>
+
+    <!-- المحتوى الرئيسي -->
+    <main class="container">
+        <div id="mainContent">
+            <!-- أقسام البرامج -->
+            <div class="categories" id="categoriesContainer">
+                <!-- الفئات ستظهر هنا ديناميكياً -->
+            </div>
+
+            <!-- شبكة البرامج -->
+            <div class="programs-grid" id="programsGrid">
+                <div class="loading">
+                    <i class="fas fa-spinner"></i>
+                    جاري تحميل البرامج...
+                </div>
+            </div>
+        </div>
+
+        <!-- شاشة الصيانة (مخفية افتراضياً) -->
+        <div id="maintenanceMode" class="maintenance-mode" style="display: none;">
+            <div class="maintenance-content">
+                <i class="fas fa-tools"></i>
+                <h2>جاري تطوير الموقع</h2>
+                <p>نعمل على تحسين المنصة وإضافة ميزات جديدة. سنعود قريباً بأفضل مما كانت عليه!</p>
+                <div class="maintenance-timer">
+                    <i class="fas fa-clock"></i>
+                    <span id="maintenanceMessage">نعتذر عن الإزعاج، نشكر تفهمكم</span>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- الفوتر -->
+    <footer>
+        <div class="container">
+            <p>جميع الحقوق محفوظة © 2026 منصة CET</p>
+        </div>
+    </footer>
+
+    <script>
+        // تهيئة Firebase
+        const firebaseConfig = {
+            apiKey: "AIzaSyCq7zqgJMwECmrAei3-EgSyCBIuH3ge9V8",
+            authDomain: "applect-cf456.firebaseapp.com",
+            databaseURL: "https://applect-cf456-default-rtdb.europe-west1.firebasedatabase.app",
+            projectId: "applect-cf456",
+            storageBucket: "applect-cf456.firebasestorage.app",
+            messagingSenderId: "1096256206507",
+            appId: "1:1096256206507:web:dc19f94eec3d5bee38a9ee",
+            measurementId: "G-ZEFW3B8LVZ"
+        };
+
+        // تهيئة Firebase
+        firebase.initializeApp(firebaseConfig);
+        const database = firebase.database();
+        
+        // المتغيرات العامة
+        let programs = [];
+        let categories = [];
+        let currentCategory = null;
+        let isMaintenanceMode = false;
+
+        // التحقق من وضع الصيانة
+        function checkMaintenanceMode() {
+            firebase.database().ref('settings/maintenanceMode').on('value', (snapshot) => {
+                isMaintenanceMode = snapshot.val() === true;
+                
+                if (isMaintenanceMode) {
+                    // إخفاء المحتوى العادي وإظهار شاشة الصيانة
+                    document.getElementById('mainContent').style.display = 'none';
+                    document.getElementById('maintenanceMode').style.display = 'flex';
+                    
+                    // إخفاء شريط البحث
+                    document.querySelector('.search-section').style.display = 'none';
+                } else {
+                    // إظهار المحتوى العادي وإخفاء شاشة الصيانة
+                    document.getElementById('mainContent').style.display = 'block';
+                    document.getElementById('maintenanceMode').style.display = 'none';
+                    
+                    // إظهار شريط البحث
+                    document.querySelector('.search-section').style.display = 'block';
+                    
+                    // تحميل البيانات
+                    loadData();
+                }
+            }, (error) => {
+                console.log('خطأ في التحقق من وضع الصيانة:', error);
+            });
+        }
+
+        // تحميل البيانات من Firebase
+        function loadData() {
+            // تحميل الفئات
+            firebase.database().ref('categories').on('value', (snapshot) => {
+                const data = snapshot.val();
+                if (data) {
+                    categories = Object.keys(data).map(key => ({
+                        id: key,
+                        ...data[key]
+                    }));
+                    
+                    // إذا لم تكن هناك فئة محددة، اختر أول فئة
+                    if (categories.length > 0 && !currentCategory) {
+                        currentCategory = categories[0].id;
+                    }
+                } else {
+                    categories = [];
+                }
+                displayCategories();
+                displayPrograms(currentCategory);
+            }, (error) => {
+                console.log('خطأ في تحميل الفئات:', error);
+            });
+
+            // تحميل البرامج
+            firebase.database().ref('programs').on('value', (snapshot) => {
+                const data = snapshot.val();
+                if (data) {
+                    programs = Object.keys(data).map(key => ({
+                        id: key,
+                        ...data[key]
+                    }));
+                } else {
+                    programs = [];
+                }
+                displayPrograms(currentCategory);
+            }, (error) => {
+                console.log('خطأ في تحميل البرامج:', error);
+            });
+        }
+
+        // عرض الفئات
+        function displayCategories() {
+            const container = document.getElementById('categoriesContainer');
+            
+            if (categories.length === 0) {
+                container.innerHTML = '';
+                return;
+            }
+            
+            container.innerHTML = categories.map(cat => `
+                <button class="category-btn ${currentCategory === cat.id ? 'active' : ''}" data-category="${cat.id}">
+                    ${cat.name}
+                </button>
+            `).join('');
+            
+            document.querySelectorAll('.category-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    const category = e.target.dataset.category;
+                    
+                    currentCategory = category;
+                    
+                    document.querySelectorAll('.category-btn').forEach(b => b.classList.remove('active'));
+                    e.target.classList.add('active');
+                    
+                    displayPrograms(category);
+                });
+            });
+        }
+
+        // عرض البرامج
+        function displayPrograms(category) {
+            const grid = document.getElementById('programsGrid');
+            const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+            
+            if (!category) {
+                grid.innerHTML = '<div class="no-results">الرجاء اختيار فئة</div>';
+                return;
+            }
+            
+            let filteredPrograms = programs.filter(p => p.category === category);
+            
+            if (searchTerm) {
+                filteredPrograms = filteredPrograms.filter(p => 
+                    p.name.toLowerCase().includes(searchTerm) || 
+                    p.description.toLowerCase().includes(searchTerm)
+                );
+            }
+            
+            if (filteredPrograms.length === 0) {
+                grid.innerHTML = '<div class="no-results">لا توجد برامج في هذه الفئة</div>';
+                return;
+            }
+            
+            grid.innerHTML = filteredPrograms.map(program => {
+                const categoryObj = categories.find(c => c.id === program.category);
+                const categoryName = categoryObj ? categoryObj.name : program.category;
+                
+                return `
+                    <div class="program-card">
+                        <div class="program-icon">
+                            <i class="fas ${getProgramIcon(program.category)}"></i>
+                        </div>
+                        <h3>${program.name}</h3>
+                        <p class="program-description">${program.description}</p>
+                        <div class="program-meta">
+                            <span class="program-category">${categoryName}</span>
+                            <a href="${program.downloadUrl}" class="download-btn" target="_blank" onclick="incrementViews('${program.id}')">
+                                <i class="fas fa-download"></i>
+                                تحميل
+                            </a>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // زيادة عدد المشاهدات
+        function incrementViews(programId) {
+            const program = programs.find(p => p.id === programId);
+            if (program) {
+                const currentViews = program.views || 0;
+                firebase.database().ref('programs/' + programId + '/views').set(currentViews + 1);
+            }
+        }
+
+        // الحصول على أيقونة البرنامج
+        function getProgramIcon(category) {
+            const icons = {
+                'windows': 'fa-windows',
+                'mac': 'fa-apple',
+                'linux': 'fa-linux',
+                'android': 'fa-android'
+            };
+            
+            if (icons[category]) {
+                return icons[category];
+            }
+            
+            const defaultIcons = [
+                'fa-cube',
+                'fa-box',
+                'fa-gear',
+                'fa-code',
+                'fa-file',
+                'fa-folder',
+                'fa-floppy-disk',
+                'fa-hard-drive',
+                'fa-microchip',
+                'fa-database'
+            ];
+            return defaultIcons[Math.floor(Math.random() * defaultIcons.length)];
+        }
+
+        // أحداث
+        document.addEventListener('DOMContentLoaded', () => {
+            checkMaintenanceMode();
+            
+            document.getElementById('searchInput').addEventListener('input', () => {
+                if (currentCategory) {
+                    displayPrograms(currentCategory);
+                }
+            });
+        });
+    </script>
+</body>
+</html>
